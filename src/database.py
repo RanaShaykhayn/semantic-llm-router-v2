@@ -93,7 +93,6 @@ def get_estimated_cost(route: str) -> tuple[float, int] | tuple[None, int]:
     return avg_cost, sample_size
 
 
-
 def get_estimated_latency(route: str) -> tuple[float, int] | tuple[None, int]:
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
@@ -102,6 +101,7 @@ def get_estimated_latency(route: str) -> tuple[float, int] | tuple[None, int]:
         SELECT AVG(latency_ms), COUNT(*)
         FROM query_logs
         WHERE predicted_route = ? AND latency_ms IS NOT NULL
+          AND created_at >= datetime('now', '-10 minutes')
         """,
         (route,)
     )
