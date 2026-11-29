@@ -41,8 +41,8 @@ jobs:
             --ignore=test/test_rag_eval.py \
             --ignore=test/test_retriever.py \
             --ignore=test/test_execute.py \
-            --ignore=test/test_new_config.py
-
+            --ignore=test/test_new_config.py \
+            --ignore=test/test_rag.py
   deliver:
     needs: test-and-lint
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

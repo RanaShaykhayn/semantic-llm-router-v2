@@ -1,27 +1,35 @@
-from src.router_architecture import SemanticLLMRouter
 import sqlite3
 
-def test_error_logging():
-    print("🚀 Testing Error Logging...")
+from src.router_architecture import SemanticLLMRouter
+
+
+def test_error_logging(temp_db):
+    router = SemanticLLMRouter()
+    router.execute_routing("What is 2+2?")
+
+    conn = sqlite3.connect(temp_db)
+    row = conn.execute(
+        "SELECT predicted_route, error_message FROM query_logs ORDER BY id DESC LIMIT 1"
+    ).fetchone()
+    conn.close()
+
+    assert row == ("gemini-2.5-flash", None)
+
+
+def test_generation_error_is_logged(temp_db, monkeypatch):
     router = SemanticLLMRouter()
 
-    print("\n--- Testing Safe Query ---")
+    def broken_generate(model, contents):
+        raise RuntimeError("simulated failure")
+
+    monkeypatch.setattr(router.client.models, "generate_content", broken_generate)
     result = router.execute_routing("What is 2+2?")
-    print(f"Route: {result['route']}")
 
-    conn = sqlite3.connect('router_data.db')
-    cursor = conn.cursor()
-    cursor.execute("SELECT predicted_route, error_message FROM query_logs ORDER BY id DESC LIMIT 1")
-    row = cursor.fetchone()
+    conn = sqlite3.connect(temp_db)
+    row = conn.execute(
+        "SELECT predicted_route, error_message FROM query_logs ORDER BY id DESC LIMIT 1"
+    ).fetchone()
     conn.close()
-    
-    print(f"\n📊 Last DB Entry:")
-    print(f"Route: {row[0]}")
-    print(f"Error Message: {row[1]}")
-    
-    assert row[0] == "gemini-2.5-flash"
-    assert row[1] is None 
-    print("\n✅ Error logging works correctly!")
 
-if __name__ == "__main__":
-    test_error_logging()
+    assert result["route"] == "Fallback"
+    assert row == ("Fallback", "simulated failure")

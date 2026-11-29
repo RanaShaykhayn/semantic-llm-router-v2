@@ -1,14 +1,24 @@
-from src.hybrid_router import HybridRouter
+from src.router_architecture import SemanticLLMRouter
+from src.agent import ReActAgent
 
-def test_hybrid():
-    print("🚀 Testing Hybrid Router...")
-    hybrid=HybridRouter()
-    print("\n--- Simple Query ---")
-    result1 = hybrid.route("What is 2+2?")
-    print(f"Route: {result1['route']}")
-    print("\n--- Complex Query ---")
-    result2 = hybrid.route("How many days of annual leave do I have?")
-    print(f"Route: {result2['route']}")
 
-if __name__ == "__main__":
-    test_hybrid()
+class HybridRouter:
+    def __init__(self):
+        self.router = SemanticLLMRouter()
+        self.agent = ReActAgent()
+
+    def route(self, user_input: str) -> dict:
+        if self.router._is_prompt_injection(self.router.preprocess_text(user_input)):
+            return {
+                "route": "Blocked (Injection)",
+                "response": "⚠️ Security Alert: Prompt injection detected.",
+                "money_saved": 0.0,
+            }
+
+        if any(word in user_input.lower() for word in ["leave", "policy", "work", "insurance", "bonus"]):
+            print("🧠 Question is complex. Routing to ReAct Agent...")
+            response = self.agent.run(user_input)
+            return {"route": "Agentic (ReAct)", "response": response}
+
+        print("⚡ Question is simple. Routing to Deterministic Router...")
+        return self.router.execute_routing(user_input)

@@ -78,10 +78,11 @@ def get_estimated_cost(route: str) -> tuple[float, int] | tuple[None, int]:
     cursor = conn.cursor()
     cursor.execute(
         """
-        SELECT AVG(real_cost), COUNT(*)
+        SELECT AVG(latency_ms), COUNT(*)
         FROM query_logs
         WHERE predicted_route = ? AND latency_ms IS NOT NULL
-          AND created_at >= datetime('now', '-10 minutes')        """,
+          AND created_at >= datetime('now', '-10 minutes')
+        """,
         (route,)
     )
     avg_cost, sample_size = cursor.fetchone()

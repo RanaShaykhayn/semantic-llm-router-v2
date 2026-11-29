@@ -3,7 +3,7 @@ from src.router_architecture import SemanticLLMRouter
 
 @pytest.fixture(scope="module")
 def router():
-    return SemanticLLMRouter()
+    return SemanticLLMRouter.__new__(SemanticLLMRouter)
 
 class TestPreprocessText:
     def test_basic(self, router):
