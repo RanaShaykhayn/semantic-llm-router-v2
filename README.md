@@ -1,25 +1,63 @@
 # Semantic LLM Router with ReAct Agent
 
-A cost-aware routing system I built to optimize LLM API usage by directing queries to the most appropriate model.
-
-## 🎯 The Problem I Solved
-Sending every user query to a large, expensive model (like Gemini Pro) wastes money and time. Simple queries (like "hello") don't need complex reasoning.
-
-## 💡 My Solution
-1. **Semantic Router**: I embedded queries and compared them using Cosine Similarity to route them to either Flash (cheap/fast) or Pro (smart).
-2. **Guardrails**: I added a security layer to block Prompt Injection attacks.
-3. **ReAct Agent**: For complex queries, I built an agent that reasons, uses the router as a tool, and observes the result before answering.
-4. **Hybrid Router**: I created a hybrid system that uses fast routing for simple questions and switches to the Agent for complex ones.
-5. **Docker**: I containerized the entire application so it can run anywhere.
-
-## 📊 What I Achieved
-- **100% Accuracy**: I tested 10 queries (English & Arabic) and achieved 100% routing accuracy.
-- **Agent Loop**: The agent successfully uses tools and stops when it has enough information.
-- **Performance Analysis**: I discovered that Embedding takes 41% of total latency, not generation.
+A bilingual (Arabic/English), cost-aware routing system that directs queries to a local handler or one of two Gemini tiers (Flash or Pro), with a regex-based prompt-injection filter.
 
 ## 🌐 Live Demo
-You can try the live application here: [Semantic LLM Router](https://semantic-llm-router-v2-kz6cjjbfdrdf4juir77tpp.streamlit.app/)
 
--
+[Try the Semantic LLM Router](https://semantic-llm-router-v2-kz6cjjbfdrdf4juir77tpp.streamlit.app/)
 
-## 🚀 How to Run It
+## 🎯 Problem
+
+Sending every query to a large model can add unnecessary cost and latency. Simple queries, such as greetings or basic questions, usually do not need complex reasoning. This project routes each query based on what it needs.
+
+## 💡 Key Features
+
+1. **Semantic Router:** uses embeddings and cosine similarity to select a route.
+2. **Guardrails:** a regex filter that blocks matched prompt-injection patterns. It does not catch all attacks.
+3. **ReAct Agent:** for complex queries, the agent reasons, uses the router as a tool, and observes the result before answering.
+4. **Hybrid Routing:** combines direct routing for simple queries with the agent for complex ones.
+5. **Telemetry:** logs per-stage latency (embedding, routing, generation) and API cost to SQLite.
+6. **Docker:** the application is containerized.
+
+## 🏗 Architecture
+
+```mermaid
+flowchart TD
+    A[User Query] --> B{Guardrails}
+    B -- Injection detected --> C[Block]
+    B -- Passed --> D{Hybrid Router}
+    D -- Simple --> E[Flash Model]
+    D -- Complex --> F[ReAct Agent]
+    F --> G[Tool: Router]
+    G --> E
+    F --> H[Pro Model]
+    E --> I[Response]
+    H --> I
+    I --> J[(SQLite Telemetry)]
+```
+
+## 📊 Telemetry Findings
+
+| Query type | Model | Logged cost per request (USD) |
+|---|---|---|
+| Simple | Flash | $0.0000199 |
+| Complex | Pro | $0.0053405 |
+
+These figures compare different query types, so they do not measure total savings.
+
+In a logged simple-query measurement, embedding took 427 ms of 1,051 ms total latency (about 41%). This makes the embedding step a target for optimization.
+
+## 🧪 Evaluation
+
+- **Dataset:** labeled Arabic and English queries (`train_starter.csv`, `test.csv`).
+- **Baseline:** TF-IDF + Logistic Regression (`Eval_tfidf_baseline.py`).
+- **Metrics:** accuracy, precision, recall, F1-score and confusion matrix, saved in `reports/`.
+- **Unit tests:** pytest validates telemetry logic, for example that data older than 10 minutes is ignored.
+
+## ⚠️ Known Limitations
+
+Error analysis exposed three failure modes:
+
+- Ambiguous inputs routed as greetings.
+- Under-routing of complex queries.
+- Low prompt-injection recall.
