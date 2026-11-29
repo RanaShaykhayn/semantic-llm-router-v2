@@ -36,6 +36,32 @@ flowchart TD
     I --> J[(SQLite Telemetry)]
 ```
 
+## 🚀 Getting Started
+
+**Prerequisites:** Git, Docker and a Gemini API key.
+
+1. Clone the repository:
+
+```bash
+git clone https://github.com/RanaShaykhayn/semantic-llm-router-v2.git
+cd semantic-llm-router-v2
+```
+
+2. Create a `.env` file in the project folder (never commit it):
+
+```text
+GEMINI_API_KEY=your_api_key_here
+```
+
+3. Build and run:
+
+```bash
+docker build -t semantic-router .
+docker run --env-file .env -p 8501:8501 semantic-router
+```
+
+4. Open http://localhost:8501
+
 ## 📊 Telemetry Findings
 
 | Query type | Model | Logged cost per request (USD) |
