@@ -1,28 +1,32 @@
 import streamlit as st
 from src.router_architecture import SemanticLLMRouter
-from src.database import get_estimated_cost
-from src.database import init_db
+from src.database import init_db, get_estimated_cost
+
 init_db()
+
+
 @st.cache_resource
 def get_router():
     return SemanticLLMRouter()
 
-router = get_router()
+
 st.title("🤖 Semantic LLM Router")
-st.write(f"Debug - Pro Model: {router.gemini_pro}")
+st.caption("⚠️ Do not enter sensitive data. Cached responses may be visible to other users.")
 user_input = st.text_input("Ask a question...")
 
-if user_input:
-    predicted_route_preview = router.predict_route(user_input)
-    # Retrieve cost estimate from database based on the selected route
-    est_cost, sample_size = get_estimated_cost(predicted_route_preview)
-    if est_cost is not None:
-        st.info(f"💡 التكلفة المتوقعة: ${est_cost:.6f} (بناءً على {sample_size} استعلام سابق)")
+if st.button("Submit"):
+    if not user_input.strip():
+        st.warning("Please enter a question first.")
     else:
-        st.info(f"💡 لا توجد بيانات كافية بعد للتقدير ({sample_size} عينة فقط)")
+        try:
+            result = get_router().execute_routing(user_input)
+        except Exception:
+            st.error("Failed to process the request. Please try again later.")
+        else:
+            st.write(f"**Route Used:** {result['route']}")
+            st.write(f"**Response:** {result['response']}")
+            st.write(f"**Money Saved:** ${result['money_saved']:.5f}")
 
-if st.button("إرسال") and user_input:
-    result = router.execute_routing(user_input)
-    st.write(f"**المسار المستخدم:** {result['route']}")
-    st.write(f"**الرد:** {result['response']}")
-    st.write(f"**التوفير:** ${result['money_saved']:.5f}")
+            est_cost, sample_size = get_estimated_cost(result["route"])
+            if est_cost is not None:
+                st.info(f"💡 Average cost for this route: ${est_cost:.6f} (from {sample_size} requests in the last 10 minutes)")
